@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Resume Analyzer & Career Coach</title>
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <style>
+        /* --- CSS VARIABLES & THEME --- */
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --secondary: #ec4899;
+            --accent: #8b5cf6;
+            --dark-bg: #0f172a;
+            --dark-card: rgba(30, 41, 59, 0.7);
+            --light-bg: #f8fafc;
+            --light-card: rgba(255, 255, 255, 0.8);
+            --text-dark: #f8fafc;
+            --text-light: #1e293b;
+            --border-dark: rgba(255, 255, 255, 0.1);
+            --border-light: rgba(0, 0, 0, 0.05);
+            --glass-blur: 12px;
+            --gradient: linear-gradient(135deg, #6366f1 0%, #ec4899 100%);
+            
+            /* Current Theme Defaults (Dark) */
+            --bg: var(--dark-bg);
+            --card: var(--dark-card);
+            --text: var(--text-dark);
+            --border: var(--border-dark);
+            --shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        [data-theme="light"] {
+            --bg: var(--light-bg);
+            --card: var(--light-card);
+            --text: var(--text-light);
+            --border: var(--border-light);
+            --shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; transition: background-color 0.3s, color 0.3s; }
+        
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            overflow-x: hidden;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- UTILITIES --- */
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; width: 100%; }
+        .flex { display: flex; }
+        .flex-col { flex-direction: column; }
+        .items-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+        .justify-center { justify-content: center; }
+        .gap-2 { gap: 0.5rem; }
+        .gap-4 { gap: 1rem; }
+        .text-center { text-align: center; }
+        .hidden { display: none !important; }
+        .w-full { width: 100%; }
+        .mt-4 { margin-top: 1rem; }
+        .mb-4 { margin-bottom: 1rem; }
+
+        /* --- GLASSMORPHISM --- */
+        .glass {
+            background: var(--card);
+            backdrop-filter: blur(var(--glass-blur));
+            -webkit-backdrop-filter: blur(var(--glass-blur));
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+        }
+
+        /* --- BUTTONS --- */
+        .btn {
+            padding: 12px 24px;
+            border-radius: 8px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-size: 1rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-primary {
+            background: var(--gradient);
+            color: white;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+        }
+        .btn-primary:hover { opacity: 0.9; }
+        .btn-secondary {
+            background: transparent;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+        }
+        .btn-secondary:hover { background: rgba(99, 102, 241, 0.1); }
+
+        /* --- NAVIGATION --- */
+        nav {
+            padding: 20px 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(15, 23, 42, 0.8); /* Always slightly dark for legibility */
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+        }
+        .logo { font-weight: 800; font-size: 1.5rem; background: var(--gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .nav-links button { background: none; border: none; color: var(--text-dark); /* Dark text on nav for contrast */ font-weight: 500; margin-left: 20px; cursor: pointer; opacity: 0.8; }
+        .nav-links button:hover { opacity: 1; }
+
+        /* --- SECTIONS (VIEW MANAGEMENT) --- */
+        section { display: none; animation: fadeIn 0.5s ease; padding: 40px 0; }
+        section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- HERO SECTION --- */
+        .hero h1 { font-size: 3.5rem; line-height: 1.2; margin-bottom: 20px; font-weight: 800; }
+        .hero p { font-size: 1.25rem; opacity: 0.8; margin-bottom: 30px; max-width: 600px; margin-left: auto; margin-right: auto; }
+        .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-top: 60px; }
+        .feature-card { padding: 24px; text-align: left; }
+        .feature-icon { font-size: 2rem; margin-bottom: 16px; color: var(--secondary); }
+
+        /* --- UPLOAD SECTION --- */
+        .upload-area {
+            border: 2px dashed var(--border);
+            border-radius: 20px;
+            padding: 60px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+        .upload-area:hover, .upload-area.dragover { border-color: var(--primary); background: rgba(99, 102, 241, 0.05); }
+        .upload-icon { font-size: 4rem; color: var(--primary); margin-bottom: 20px; }
+        .file-input { display: none; }
+        
+        .upload-form { margin-top: 30px; max-width: 500px; margin-left: auto; margin-right: auto; text-align: left; }
+        .form-group { margin-bottom: 20px; }
+        .form-label { display: block; margin-bottom: 8px; font-weight: 500; font-size: 0.9rem; }
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 1rem;
+        }
+        .form-control:focus { outline: none; border-color: var(--primary); }
+
+        /* --- DASHBOARD SECTION --- */
+        .dashboard-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 30px; }
+        
+        .score-card { text-align: center; padding: 30px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        
+        /* Circular Progress */
+        .progress-ring { width: 180px; height: 180px; position: relative; }
+        .progress-ring circle {
+            transition: stroke-dashoffset 1s ease-in-out, stroke 0.3s;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+        .score-display {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2.5rem; font-weight: 800;
+        }
+
+        .analysis-card { padding: 24px; margin-bottom: 20px; }
+        .analysis-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+        .stat-row { display: flex; justify-content: space-between; margin-bottom: 12px; }
+        .progress-bar-bg { height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; flex: 1; margin-left: 15px; }
+        .progress-bar-fill { height: 100%; background: var(--gradient); width: 0%; transition: width 1s ease; }
+        
+        .tag { padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; display: inline-block; margin-right: 8px; margin-bottom: 8px; }
+        .tag.missing { background: rgba(236, 72, 153, 0.2); color: #ec4899; }
+        .tag.match { background: rgba(16, 185, 129, 0.2); color: #10b981; }
+
+        /* --- REWRITER & CHAT --- */
+        .chat-container { height: 500px; display: flex; flex-direction: column; }
+        .chat-history { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 15px; }
+        .msg { max-width: 80%; padding: 12px 16px; border-radius: 12px; line-height: 1.5; }
+        .msg.bot { background: rgba(255,255,255,0.1); align-self: flex-start; border-bottom-left-radius: 2px; }
+        .msg.user { background: var(--primary); align-self: flex-end; border-bottom-right-radius: 2px; }
+        .chat-input-area { padding: 20px; border-top: 1px solid var(--border); display: flex; gap: 10px; }
+
+        /* --- TOAST --- */
+        #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 1000; display: flex; flex-direction: column; gap: 10px; }
+        .toast {
+            background: var(--dark-bg); color: white; padding: 16px 24px;
+            border-radius: 8px; border-left: 4px solid var(--primary);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            animation: slideIn 0.3s ease;
+            display: flex; align-items: center; gap: 12px;
+        }
+        @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+
+        /* --- LOADING OVERLAY --- */
+        #loading-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.9); z-index: 200;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+        }
+        .spinner {
+            width: 50px; height: 50px; border: 5px solid rgba(255,255,255,0.1);
+            border-top: 5px solid var(--primary); border-radius: 50%;
+            animation: spin 1s linear infinite; margin-bottom: 20px;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Mobile Adjustments */
+        @media (max-width: 768px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+            .hero h1 { font-size: 2.5rem; }
+            .nav-links { display: none; } /* Simplified for mobile demo */
+        }
+    </style>
+</head>
+<body>
+
+    <!-- NOTIFICATIONS -->
+    <div id="toast-container"></div>
+
+    <!-- LOADING OVERLAY -->
+    <div id="loading-overlay" class="hidden">
+        <div class="spinner"></div>
+        <h3 id="loading-text">Analyzing Resume...</h3>
+        <p style="opacity: 0.7; font-size: 0.9rem; margin-top: 10px;">Running ATS Simulation</p>
+    </div>
+
+    <!-- PAYMENT MODAL (Mock) -->
+    <div id="payment-modal" class="hidden" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:300; display:flex; justify-content:center; align-items:center;">
+        <div class="glass" style="width:90%; max-width:400px; padding:30px; position:relative;">
+            <button onclick="toggleModal('payment-modal')" style="position:absolute; top:15px; right:15px; background:none; border:none; color:inherit; cursor:pointer;"><i class="ph ph-x" style="font-size:1.5rem;"></i></button>
+            <h2 style="margin-bottom:15px;">Unlock Pro Features</h2>
+            <p class="mb-4">Get unlimited scans, deep ATS insights, and the Resume Builder.</p>
+            <div style="margin-bottom:20px; border:1px solid var(--border); padding:10px; border-radius:8px;">
+                <div class="flex justify-between"><span>Pro Plan</span><b>$9/mo</b></div>
+            </div>
+            <button class="btn btn-primary w-full justify-center" onclick="simulatePurchase()">Upgrade Now</button>
+        </div>
+    </div>
+
+    <!-- NAVIGATION -->
+    <nav>
+        <div class="container flex justify-between items-center">
+            <div class="logo">ResumeAI<span style="color:var(--primary);">.</span></div>
+            <div class="nav-links flex items-center">
+                <button onclick="navigateTo('landing-page')">Home</button>
+                <button onclick="navigateTo('upload-page')">Analyze</button>
+                <button onclick="navigateTo('rewriter-page')">Rewriter</button>
+                <button onclick="navigateTo('chatbot-page')">Career Coach</button>
+                <button onclick="toggleTheme()" style="background:none; border:none; color:var(--text-dark); font-size:1.2rem; margin-left:10px;"><i class="ph ph-moon"></i></button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        
+        <!-- LANDING PAGE -->
+        <section id="landing-page" class="active">
+            <div class="text-center mt-4" style="padding: 80px 0;">
+                <span class="tag match" style="margin-bottom: 20px;">AI-Powered V2.0</span>
+                <h1 class="hero">Turn Your Resume Into a<br>Job-Winning Machine 🚀</h1>
+                <p>Stop getting rejected by Applicant Tracking Systems. Get instant AI feedback, ATS scoring, and personalized career coaching in seconds.</p>
+                <div class="flex justify-center gap-4">
+                    <button class="btn btn-primary" onclick="navigateTo('upload-page')">Upload Resume</button>
+                    <button class="btn btn-secondary" onclick="navigateTo('chatbot-page')">Try Career Coach</button>
+                </div>
+            </div>
+
+            <div class="feature-grid">
+                <div class="glass feature-card">
+                    <i class="ph ph-robot feature-icon"></i>
+                    <h3>ATS Simulation</h3>
+                    <p style="opacity:0.7; font-size:0.9rem;">Our AI mimics real recruiter software to predict exactly how your resume performs.</p>
+                </div>
+                <div class="glass feature-card">
+                    <i class="ph ph-lightning feature-icon"></i>
+                    <h3>Instant Scoring</h3>
+                    <p style="opacity:0.7; font-size:0.9rem;">Get a 0-100 score with actionable breakdowns on Skills, Formatting, and Impact.</p>
+                </div>
+                <div class="glass feature-card">
+                    <i class="ph ph-magic-wand feature-icon"></i>
+                    <h3>Auto-Rewriter</h3>
+                    <p style="opacity:0.7; font-size:0.9rem;">Transform weak bullet points into powerful achievements with one click.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- UPLOAD PAGE -->
+        <section id="upload-page">
+            <div class="glass" style="max-width: 800px; margin: 40px auto; padding: 40px;">
+                <h2 class="text-center mb-4">Upload Your Resume</h2>
+                <div class="upload-area" id="drop-zone">
+                    <i class="ph ph-file-pdf upload-icon"></i>
+                    <h3>Drag & Drop your Resume here</h3>
+                    <p style="opacity: 0.6; margin-bottom: 20px;">Supports PDF and DOCX</p>
+                    <button class="btn btn-secondary" onclick="document.getElementById('file-upload').click()">Browse Files</button>
+                    <input type="file" id="file-upload" class="file-input" accept=".pdf,.docx">
+                    <p id="file-name" class="mt-4" style="color: var(--primary); font-weight: 600;"></p>
+                </div>
+
+                <div class="upload-form glass" style="background: rgba(255,255,255,0.03); padding: 20px; border: none;">
+                    <div class="form-group">
+                        <label class="form-label">Target Job Role</label>
+                        <select id="job-role" class="form-control">
+                            <option value="frontend">Frontend Developer</option>
+                            <option value="backend">Backend Developer</option>
+                            <option value="manager">Product Manager</option>
+                            <option value="designer">UI/UX Designer</option>
+                            <option value="analyst">Data Analyst</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Experience Level</label>
+                        <select id="experience-level" class="form-control">
+                            <option value="fresher">Fresher / Entry Level</option>
+                            <option value="mid">Mid-Senior (3-5 years)</option>
+                            <option value="senior">Senior (5+ years)</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary w-full justify-center" onclick="startAnalysis()">
+                        Analyze Resume <i class="ph ph-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- DASHBOARD PAGE -->
+        <section id="dashboard-page">
+            <div class="flex justify-between items-center mb-4">
+                <h2>Analysis Results</h2>
+                <button class="btn btn-secondary" onclick="navigateTo('upload-page')">New Scan</button>
+            </div>
+
+            <div class="dashboard-grid">
+                <!-- Left Column: Score -->
+                <div class="glass score-card">
+                    <div class="progress-ring">
+                        <svg width="180" height="180">
+                            <circle stroke="rgba(255,255,255,0.1)" stroke-width="12" fill="transparent" r="80" cx="90" cy="90" />
+                            <circle id="score-circle" stroke="var(--primary)" stroke-width="12" stroke-linecap="round" fill="transparent" r="80" cx="90" cy="90" stroke-dasharray="502" stroke-dashoffset="502" />
+                        </svg>
+                        <div class="score-display"><span id="score-value">0</span>%</div>
+                    </div>
+                    <h3 class="mt-4" id="score-verdict">Calculating...</h3>
+                    <p style="opacity:0.7; font-size:0.9rem;">ATS Compatibility</p>
+                </div>
+
+                <!-- Right Column: Details -->
+                <div class="flex flex-col gap-4">
+                    
+                    <!-- Stats -->
+                    <div class="glass analysis-card">
+                        <div class="analysis-title"><i class="ph ph-chart-bar"></i> Skill Breakdown</div>
+                        
+                        <div class="stat-row">
+                            <span>ATS Match</span>
+                            <div class="progress-bar-bg"><div class="progress-bar-fill" id="bar-ats" style="width:0%"></div></div>
+                        </div>
+                        <div class="stat-row">
+                            <span>Keywords</span>
+                            <div class="progress-bar-bg"><div class="progress-bar-fill" id="bar-keywords" style="width:0%"></div></div>
+                        </div>
+                        <div class="stat-row">
+                            <span>Formatting</span>
+                            <div class="progress-bar-bg"><div class="progress-bar-fill" id="bar-format" style="width:0%"></div></div>
+                        </div>
+                        <div class="stat-row">
+                            <span>Impact</span>
+                            <div class="progress-bar-bg"><div class="progress-bar-fill" id="bar-impact" style="width:0%"></div></div>
+                        </div>
+                    </div>
+
+                    <!-- AI Feedback -->
+                    <div class="glass analysis-card">
+                        <div class="analysis-title"><i class="ph ph-warning-circle" style="color: #ec4899;"></i> What's Hurting Your Resume</div>
+                        <ul id="weakness-list" style="padding-left: 20px; line-height: 1.8; opacity: 0.9;">
+                            <!-- Populated by JS -->
+                        </ul>
+                    </div>
+
+                    <!-- Missing Keywords -->
+                    <div class="glass analysis-card">
+                        <div class="analysis-title"><i class="ph ph-tag" style="color: var(--secondary);"></i> Missing Keywords</div>
+                        <div id="missing-keywords-container">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <div class="glass analysis-card" style="border-left: 4px solid var(--primary);">
+                        <div class="analysis-title"><i class="ph ph-lock-key"></i> Pro Tip</div>
+                        <p>Upgrade to Premium to see the "Recruiter View" simulation and auto-generated cover letters.</p>
+                        <button class="btn btn-primary mt-4" style="font-size: 0.8rem; padding: 8px 12px;" onclick="toggleModal('payment-modal')">Unlock Insights</button>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- REWRITER PAGE -->
+        <section id="rewriter-page">
+            <div class="glass" style="max-width: 900px; margin: 0 auto; padding: 40px;">
+                <div class="flex justify-between items-center mb-4">
+                    <h2><i class="ph ph-magic-wand"></i> Bullet Point Rewriter</h2>
+                    <span class="tag match">AI Assistant</span>
+                </div>
+                <p class="mb-4" style="opacity:0.8;">Enter a weak bullet point from your resume, and our AI will make it result-oriented.</p>
+                
+                <div class="flex flex-col gap-4">
+                    <div>
+                        <label class="form-label">Original Bullet Point</label>
+                        <textarea id="rewrite-input" class="form-control" rows="3" placeholder="e.g., Responsible for managing the team and fixing bugs."></textarea>
+                    </div>
+                    <div class="text-center">
+                        <button class="btn btn-primary" onclick="rewriteText()">Rewrite with AI ✨</button>
+                    </div>
+                    <div>
+                        <label class="form-label">Improved Version</label>
+                        <div id="rewrite-output" class="form-control" style="min-height: 80px; background: rgba(16, 185, 129, 0.1); border-color: #10b981; display:flex; align-items:center;">
+                            <span style="opacity:0.5; font-style:italic;">Output will appear here...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CHATBOT PAGE -->
+        <section id="chatbot-page">
+            <div class="glass chat-container" style="max-width: 900px; margin: 0 auto; height: 600px;">
+                <div class="p-4 border-b border-[var(--border)] flex justify-between items-center">
+                    <h3><i class="ph ph-chats-circle"></i> AI Career Coach</h3>
+                    <span class="tag match">Online</span>
+                </div>
+                <div class="chat-history" id="chat-history">
+                    <div class="msg bot">
+                        Hello! I've analyzed your resume context. Ask me anything about improving your profile, switching careers, or salary negotiation.
+                    </div>
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" id="chat-input" class="form-control" placeholder="Type your question..." onkeypress="handleChatEnter(event)">
+                    <button class="btn btn-primary" onclick="sendChatMessage()"><i class="ph ph-paper-plane-right"></i></button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="text-center" style="padding: 40px; opacity: 0.6; font-size: 0.9rem;">
+        &copy; 2023 AI Resume Analyzer. Session-based analysis. Data is deleted after refresh.
+    </footer>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- STATE MANAGEMENT ---
+        let currentScore = 0;
+        let userJobRole = 'frontend';
+        const loadingTexts = ["Parsing PDF structure...", "Extracting skills...", "Checking keywords...", "Comparing to job market...", "Generating final report..."];
+
+        // --- NAVIGATION ---
+        function navigateTo(pageId) {
+            document.querySelectorAll('section').forEach(sec => sec.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            window.scrollTo(0,0);
+        }
+
+        function toggleTheme() {
+            const body = document.body;
+            const icon = document.querySelector('.ph-moon, .ph-sun');
+            if (body.getAttribute('data-theme') === 'light') {
+                body.removeAttribute('data-theme');
+                icon.classList.replace('ph-sun', 'ph-moon');
+            } else {
+                body.setAttribute('data-theme', 'light');
+                icon.classList.replace('ph-moon', 'ph-sun');
+            }
+        }
+
+        function toggleModal(modalId) {
+            document.getElementById(modalId).classList.toggle('hidden');
+        }
+
+        // --- TOAST NOTIFICATIONS ---
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            let icon = type === 'success' ? 'check-circle' : 'info';
+            toast.innerHTML = `<i class="ph ph-${icon}" style="font-size:1.2rem;"></i> ${message}`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // --- UPLOAD HANDLING ---
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-upload');
+
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            if(e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+        });
+        fileInput.addEventListener('change', (e) => { if(e.target.files.length) handleFile(e.target.files[0]); });
+
+        function handleFile(file) {
+            document.getElementById('file-name').textContent = file.name;
+            showToast(`File "${file.name}" uploaded successfully`, 'success');
+        }
+
+        // --- ANALYSIS SIMULATION ---
+        function startAnalysis() {
+            if(!document.getElementById('file-name').textContent) {
+                showToast("Please upload a resume first!");
+                return;
+            }
+
+            const overlay = document.getElementById('loading-overlay');
+            const textElement = document.getElementById('loading-text');
+            overlay.classList.remove('hidden');
+            
+            // Get inputs
+            userJobRole = document.getElementById('job-role').value;
+
+            // Simulate steps
+            let step = 0;
+            const interval = setInterval(() => {
+                if(step < loadingTexts.length) {
+                    textElement.textContent = loadingTexts[step];
+                    step++;
+                }
+            }, 600);
+
+            setTimeout(() => {
+                clearInterval(interval);
+                overlay.classList.add('hidden');
+                generateResults();
+                navigateTo('dashboard-page');
+            }, 3500);
+        }
+
+        function generateResults() {
+            // Generate random score between 65 and 92
+            currentScore = Math.floor(Math.random() * (92 - 65 + 1)) + 65;
+            
+            // Update Circle Chart
+            const circle = document.getElementById('score-circle');
+            const radius = circle.r.baseVal.value;
+            const circumference = radius * 2 * Math.PI;
+            const offset = circumference - (currentScore / 100) * circumference;
+            circle.style.strokeDashoffset = offset;
+
+            // Color based on score
+            if(currentScore > 85) circle.style.stroke = "#10b981"; // Green
+            else if(currentScore > 70) circle.style.stroke = "#6366f1"; // Blue
+            else circle.style.stroke = "#ec4899"; // Pink
+
+            // Animate number
+            let tempScore = 0;
+            const scoreInterval = setInterval(() => {
+                if(tempScore >= currentScore) clearInterval(scoreInterval);
+                else {
+                    tempScore++;
+                    document.getElementById('score-value').textContent = tempScore;
+                }
+            }, 20);
+
+            // Update Verdict
+            const verdict = document.getElementById('score-verdict');
+            if(currentScore > 85) { verdict.textContent = "Excellent Job!"; verdict.style.color = "#10b981"; }
+            else if(currentScore > 70) { verdict.textContent = "Good, but has gaps"; verdict.style.color = "#6366f1"; }
+            else { verdict.textContent = "Needs Improvement"; verdict.style.color = "#ec4899"; }
+
+            // Update Bars with randomness
+            setBar('bar-ats', Math.floor(Math.random() * 20) + 70);
+            setBar('bar-keywords', Math.floor(Math.random() * 30) + 50);
+            setBar('bar-format', 95); // Always high to feel safe
+            setBar('bar-impact', Math.floor(Math.random() * 40) + 40);
+
+            // Populate Weaknesses (Context-aware)
+            const weaknessList = document.getElementById('weakness-list');
+            weaknessList.innerHTML = '';
+            const weaknesses = [
+                "Passive voice used in 'Experience' section.",
+                "Lack of quantitative results (e.g., % increased).",
+                "Summary section is too generic.",
+                "Missing key skills for " + userJobRole + " role."
+            ];
+            // Pick 3 random
+            weaknesses.sort(() => 0.5 - Math.random()).slice(0, 3).forEach(w => {
+                const li = document.createElement('li');
+                li.textContent = w;
+                weaknessList.appendChild(li);
+            });
+
+            // Populate Keywords
+            const keywordsContainer = document.getElementById('missing-keywords-container');
+            keywordsContainer.innerHTML = '';
+            let roleKeywords = {
+                'frontend': ['React', 'CSS Grid', 'Accessibility', 'REST APIs'],
+                'backend': ['Node.js', 'Microservices', 'Redis', 'System Design'],
+                'manager': ['Agile', 'Stakeholder Management', 'Roadmapping', 'KPIs'],
+                'designer': ['Figma', 'Design Systems', 'User Research', 'Prototyping'],
+                'analyst': ['SQL', 'Python', 'Tableau', 'A/B Testing']
+            };
+            roleKeywords[userJobRole].forEach(k => {
+                const span = document.createElement('span');
+                span.className = 'tag missing';
+                span.textContent = k;
+                keywordsContainer.appendChild(span);
+            });
+        }
+
+        function setBar(id, val) {
+            document.getElementById(id).style.width = val + '%';
+        }
+
+        // --- REWRITER LOGIC ---
+        function rewriteText() {
+            const input = document.getElementById('rewrite-input').value;
+            const output = document.getElementById('rewrite-output');
+            
+            if(!input.trim()) {
+                showToast("Please enter some text to rewrite.");
+                return;
+            }
+
+            output.innerHTML = '<i class="ph ph-spinner ph-spin"></i> AI is rewriting...';
+            
+            setTimeout(() => {
+                // Simple logic to make it look like AI
+                const actionVerbs = ['Spearheaded', 'Orchestrated', 'Developed', 'Optimized', 'Engineered'];
+                const randomVerb = actionVerbs[Math.floor(Math.random() * actionVerbs.length)];
+                
+                // Very basic mock AI logic for demo
+                const improved = `${randomVerb} ${input.replace(/worked on|responsible for|did|made/gi, '')}, resulting in a 25% increase in efficiency.`;
+                
+                output.innerHTML = `<span>${improved}</span>`;
+                showToast("Rewrite complete!", 'success');
+            }, 1500);
+        }
+
+        // --- CHATBOT LOGIC ---
+        function handleChatEnter(e) {
+            if(e.key === 'Enter') sendChatMessage();
+        }
+
+        function sendChatMessage() {
+            const input = document.getElementById('chat-input');
+            const history = document.getElementById('chat-history');
+            const text = input.value.trim();
+
+            if(!text) return;
+
+            // User Message
+            const userMsg = document.createElement('div');
+            userMsg.className = 'msg user';
+            userMsg.textContent = text;
+            history.appendChild(userMsg);
+            input.value = '';
+
+            // Auto scroll
+            history.scrollTop = history.scrollHeight;
+
+            // Bot Response (Simulated)
+            setTimeout(() => {
+                const botMsg = document.createElement('div');
+                botMsg.className = 'msg bot';
+                botMsg.innerHTML = getBotResponse(text);
+                history.appendChild(botMsg);
+                history.scrollTop = history.scrollHeight;
+            }, 1000);
+        }
+
+        function getBotResponse(input) {
+            const lower = input.toLowerCase();
+            
+            if(lower.includes('salary')) return "Based on market data for your role ("+userJobRole+"), you can negotiate 10-15% higher if you have strong impact metrics. Focus on your achievements, not just duties.";
+            if(lower.includes('switch') || lower.includes('change')) return "Switching careers is easier if you highlight transferable skills. I noticed you have leadership experience, which is valuable in every role.";
+            if(lower.includes('project')) return "For your project section, focus on the <b>'Stack'</b> and the <b>'Problem Solved'</b>. Don't just list features. Use the 'Result-First' approach.";
+            if(lower.includes('ats')) return "ATS systems prefer simple formatting. Avoid tables, graphics, or columns in your PDF. Use standard section headings like 'Experience' and 'Education'.";
+            if(lower.includes('template')) return "Our premium users get access to 5+ ATS-verified templates. Would you like to see them?";
+            
+            return "That's a great question. Since I've analyzed your resume, I suggest focusing more on quantifiable results. Could you tell me more about your recent achievements?";
+        }
+
+        function simulatePurchase() {
+            toggleModal('payment-modal');
+            showToast("Redirecting to Stripe... (Demo)", 'success');
+        }
+
+        // Init
+        showToast("Welcome to ResumeAI!");
+    </script>
+</body>
+</html>
